@@ -26,6 +26,7 @@
 1. **원문 이동률** = `open_post`를 한 번 이상 보낸 사용자 ÷ 활성 사용자 (주간). 모든 페이지에서 같은 이벤트: `page_type` = home·region·gym·share, 첫 방문 안내창을 거치면 `via: cafe_hint`
 2. **7일 재방문율** = 첫 방문 뒤 7일 안에 다시 온 사용자 비율 (GA4 탐색 > 동질 집단, 또는 '재사용자 ÷ 활성 사용자'로 대신 봄)
 3. **알림 구독 순증** = `push_subscribe` − `push_unsubscribe` (주간)
+- 길찾기 클릭 `directions`도 모든 페이지에서 보냄(12-03부터 지역·체육관·공유 페이지 포함, `page_type`·`app`)
 - GA4 설정: `open_post`·`push_subscribe`를 주요 이벤트로, `page_type`을 이벤트 범위 맞춤 측정기준으로 등록
 - 디자인·기능을 바꿀 때는 이 3개가 2주 동안 어떻게 바뀌었는지로 판단한다
 - 알림 제안(10-27): 원문을 보고 돌아온 순간 한 번 '지금 조건으로 새 글 알림' 안내(`alert_nudge` step shown·open·close). 알림 중이거나 2주 안에 닫았으면 안 보임
