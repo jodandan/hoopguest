@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://hoopguest.kro.kr/">
 <meta name="theme-color" content="#DDB27A" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3A2A18" media="(prefers-color-scheme: dark)">
-<script>try{if(matchMedia('(max-width:639px),(max-height:500px)').matches)document.documentElement.classList.add('fpc')}catch(e){}</script>
+<script>document.documentElement.classList.add('fpc')</script>
 <script>try{var hgT=JSON.parse(localStorage.getItem('bdr.theme')||'null');if(hgT==='dark'||hgT==='light'){document.documentElement.dataset.theme=hgT;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=hgT==='dark'?'#3A2A18':'#DDB27A'})}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
@@ -122,7 +122,8 @@ button{font:inherit;color:inherit}
 .fsum[aria-expanded="true"] .fsum-c{transform:rotate(180deg)}
 .fpanel{padding-top:4px}
 .chk:focus-visible,.fsum:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (max-width:639px),(max-height:500px){.fsum{display:flex}.fpanel[hidden]{display:none}}
+.fsum{display:flex}.fpanel[hidden]{display:none} /* 2026-12-04 PC도 필터를 접어 첫 글이 첫 화면에 보이게 */
+@media (min-width:640px) and (min-height:501px){.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-5);align-items:center}.bar>*{grid-column:1/-1}.bar>.tools{grid-column:1;grid-row:1}.bar>.fsum{grid-column:2;grid-row:1;width:auto;min-width:220px;max-width:360px}}
 .chip{flex:none;border:1px solid var(--line2);background:var(--chip);color:var(--text);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--fs-md);font-weight:500;cursor:pointer;white-space:nowrap;min-height:36px;transition:background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease,transform .12s ease}
 .chip:active{transform:scale(.96)}
 .chip[aria-pressed="true"]{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-text);font-weight:700}
@@ -1280,8 +1281,8 @@ h1,h2{text-wrap:balance}
     const qs = stateQuery(); if (qs === lastQs) return;
     const first = lastQs === null; lastQs = qs;
     if (first && !qs) return;
-    clearTimeout(fTimer);
-    fTimer = setTimeout(() => track('filter_apply', {
+    clearTimeout(fTimer); // 저장한 지역·공유 링크로 처음부터 걸린 필터는 직접 고른 게 아니라 filter_auto로 따로 셈
+    fTimer = setTimeout(() => track(first ? 'filter_auto' : 'filter_apply', {
       board: S.board, region1: S.r1, region2: [...S.r2].join(',') || '-', near: S.r1 === NEARBY ? `${S.home || '-'}:${S.radius}` : 'n',
       date_offset: S.date === '전체' ? '-' : String(Math.round((Date.parse(S.date) - Date.parse(TODAY)) / 864e5)),
       week: S.week, slot: [...S.slot].join(',') || '-', has_query: S.q.trim() ? 'y' : 'n', sort: S.sort, result_count: count,
@@ -1314,15 +1315,13 @@ h1,h2{text-wrap:balance}
   }
   document.querySelectorAll('.bar .row').forEach(r => r.addEventListener('scroll', markScroll, { passive: true }));
   addEventListener('resize', markScroll);
-  const mqMobile = matchMedia('(max-width:639px),(max-height:500px)');
   function setPanel(open) {
-    $('fpanel').hidden = mqMobile.matches && !open; document.documentElement.classList.remove('fpc');
+    $('fpanel').hidden = !open; document.documentElement.classList.remove('fpc');
     $('fToggle').setAttribute('aria-expanded', String(!$('fpanel').hidden));
     if (open) requestAnimationFrame(markScroll);
   }
   $('fToggle').onclick = () => { const open = $('fpanel').hidden; setPanel(open); track('filter_panel', { open: open ? 'y' : 'n' }); };
-  mqMobile.addEventListener?.('change', () => setPanel(!mqMobile.matches));
-  setPanel(!mqMobile.matches);
+  setPanel(false);
 
   // ---- 11-02 미리보기: 같은 날 같은 시각이 이어지면 시각은 첫 카드에만 ----
   function markSame(list) {
