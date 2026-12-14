@@ -659,6 +659,17 @@ h1,h2{text-wrap:balance}
 @media (max-width:430px){.heroacts{gap:4px}.heroacts>.ibtn,.heroacts>.themebtn,.heroacts>.acctbtn{width:38px!important;min-width:38px!important}.heroacts>#btnPush{padding:0 12px 0 9px!important;gap:4px!important}}
 @media (max-width:389px){.heroacts{gap:3px}.heroacts>.ibtn,.heroacts>.themebtn,.heroacts>.acctbtn{width:36px!important;min-width:36px!important}.heroacts>#btnPush{padding:0 10px 0 8px!important;gap:3px!important}}
 @media (max-width:340px){.heroacts{gap:2px}.heroacts>.ibtn,.heroacts>.themebtn,.heroacts>.acctbtn{width:34px!important;min-width:34px!important}.heroacts>#btnPush svg{display:none}.heroacts>#btnPush{padding:0 10px!important}}
+/* 12-14: 오늘 저녁·내일 빠른 보기 — 필터를 안 열어도 한 번에 날짜+시간대 */
+.quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.quick[hidden]{display:none}
+.quick .qbtn{width:auto;min-width:0;margin:0;gap:6px;padding:0 12px;min-height:44px}
+.quick .qbtn span{overflow:hidden;text-overflow:ellipsis}
+.quick .qbtn small{display:inline!important;margin-left:auto;font-size:var(--fs-sm);white-space:nowrap}
+.quick .qbtn.empty{min-height:44px}
+.quick .qbtn[aria-pressed="true"]{background:var(--chip-on)!important;border-color:var(--chip-on)!important;color:var(--chip-on-text)}.quick .qbtn[aria-pressed="true"] small{color:var(--chip-on-text)}
+.my .quick{display:none!important}
+@media (min-width:720px){.quick{grid-template-columns:repeat(2,minmax(0,220px))}}
+@media (orientation:landscape) and (max-height:500px){.quick{margin-top:4px}.quick .qbtn,.quick .qbtn.empty{min-height:36px!important}}
 </style>
 </head>
 <body>
@@ -714,6 +725,7 @@ h1,h2{text-wrap:balance}
   <div class="count"><span id="count" aria-live="polite"></span><button class="nowbtn" id="btnNow" type="button" aria-pressed="false" title="3시간 안에 시작하는 글만 보기"><span><i class="ldot" aria-hidden="true"></i>지금 갈 수 있는 곳</span><small id="nowInfo"></small></button>
     <span class="cr"><button class="linkbtn" id="reset" type="button">필터 초기화</button><button class="linkbtn" id="sort" type="button" aria-label="정렬 바꾸기">일정순 ⇅</button></span>
   </div>
+  <div class="quick" id="quickRow" role="group" aria-label="빠른 보기"><button class="nowbtn qbtn" id="qTonight" type="button" aria-pressed="false"><span>오늘 저녁</span><small></small></button><button class="nowbtn qbtn" id="qTomorrow" type="button" aria-pressed="false"><span>내일</span><small></small></button></div>
   <p class="favnote" id="favNote" role="status" hidden></p>
   <p class="favnote" id="matchHint" role="status" hidden></p>
   <p class="favnote" id="filtHint" role="status" hidden></p>
@@ -993,6 +1005,11 @@ h1,h2{text-wrap:balance}
         info = S.nextSoon ? `다음 ${S.nextSoon}` : '없음';
       }
       $('nowInfo').textContent = info; $('btnNow').classList.toggle('empty', !S.soon && !k); $('btnNow').setAttribute('aria-disabled', String(!S.soon && !k)); }
+    { // 오늘 저녁·내일 빠른 보기: 다른 날짜·시간 조건은 풀고 이 둘만 적용했을 때의 건수
+      const tm = addDays(TODAY, 1), off = { week: '전체', soon: false, urgent: false }, on = quickOn();
+      const set = (id, w, n, label) => { const b = $(id); b.setAttribute('aria-pressed', String(on === w)); b.querySelector('span').textContent = label; b.querySelector('small').textContent = on === w ? '켜짐' : n ? `${n}건` : '없음'; b.classList.toggle('empty', on !== w && !n); b.setAttribute('aria-disabled', String(on !== w && !n)); };
+      set('qTonight', 'tonight', countWith({ ...off, date: TODAY, slot: new Set(['저녁']) }), '오늘 저녁');
+      set('qTomorrow', 'tomorrow', countWith({ ...off, date: tm, slot: new Set() }), `내일 (${WEEK[wdOf(tm)]})`); }
     $('tgClosed').setAttribute('aria-pressed', S.hideClosed);
     $('tgSaved').setAttribute('aria-pressed', S.savedOnly); $('tgFree').setAttribute('aria-pressed', S.tags.has('무료'));
     $('tgCompact').setAttribute('aria-pressed', S.compact);
@@ -1030,6 +1047,7 @@ h1,h2{text-wrap:balance}
   function filtered() { return sortRows(base().filter(p => passes(p, S))); }
   // 재게시 묶음을 1건으로 센 목록 (칩 숫자를 목록 건수와 맞추기 위해)
   const uniq = rows => groupDupes(sortRows(rows)).map(g => g.p);
+  const quickOn = () => S.soon || S.urgent || S.week !== '전체' ? '-' : S.date === TODAY && S.slot.size === 1 && S.slot.has('저녁') ? 'tonight' : S.date === addDays(TODAY, 1) && !S.slot.size ? 'tomorrow' : '-';
   const countWith = o => uniq(base().filter(p => passes(p, { ...S, ...o }))).length;
   // 지역을 골랐을 때, 제목에 동네가 없어 빠진 글 (다른 조건은 만족)
   function unknownRegion() {
@@ -1526,8 +1544,8 @@ h1,h2{text-wrap:balance}
     const a = e.target.closest('a.title');
     if (a && cafeHintFirst(e, a)) return;
     const cb = e.target.closest('.cafebox a');
-    if (cb) { const src = cb.closest('.cafebox').dataset.src; cafeHintDone(src); track('cafe_hint', { step: cb.dataset.act, post_id: cb.dataset.key, cafe: src }); if (cb.dataset.act === 'open') { markSeen(cb.dataset.key); armNudge(cb.dataset.key); const p = byKey(cb.dataset.key); if (p) track('open_post', { page_type: 'home', via: 'cafe_hint', post_id: p.key, board: boardOf(p), region1: p.region1 || '기타', slot: p.slot || '미정' }); } setTimeout(render, 300); return; }
-    if (a) { markSeen(a.dataset.key); armNudge(a.dataset.key); setTimeout(render, 300); const p = byKey(a.dataset.key); track('open_post', { page_type: 'home', post_id: a.dataset.key, board: boardOf(p), region1: p.region1 || '기타', slot: p.slot || '미정' }); return; }
+    if (cb) { const src = cb.closest('.cafebox').dataset.src; cafeHintDone(src); track('cafe_hint', { step: cb.dataset.act, post_id: cb.dataset.key, cafe: src }); if (cb.dataset.act === 'open') { markSeen(cb.dataset.key); armNudge(cb.dataset.key); const p = byKey(cb.dataset.key); if (p) track('open_post', { page_type: 'home', via: 'cafe_hint', quick: quickOn(), post_id: p.key, board: boardOf(p), region1: p.region1 || '기타', slot: p.slot || '미정' }); } setTimeout(render, 300); return; }
+    if (a) { markSeen(a.dataset.key); armNudge(a.dataset.key); setTimeout(render, 300); const p = byKey(a.dataset.key); track('open_post', { page_type: 'home', quick: quickOn(), post_id: a.dataset.key, board: boardOf(p), region1: p.region1 || '기타', slot: p.slot || '미정' }); return; }
     const mo = e.target.closest('.card .more');
     if (mo) { toggleCard(mo.closest('.card'), 'button'); return; }
     const b = e.target.closest('.star');
@@ -1622,6 +1640,16 @@ h1,h2{text-wrap:balance}
     render();
     if (S.soon && S.r1 === '전체') toast('📍 내 근처를 고르면 가까운 곳만 볼 수 있어요');
   };
+  const quickTap = w => {
+    const b = $(w === 'tonight' ? 'qTonight' : 'qTomorrow'), on = quickOn() === w;
+    if (!on && b.classList.contains('empty')) { track('quick_filter', { which: w, on: 'empty', board: S.board, region: S.r1 }); toast(w === 'tonight' ? '오늘 저녁에 남은 글이 없어요. 내일 글을 확인해 보세요' : '내일 글이 아직 없어요'); return; }
+    S.week = '전체'; S.soon = false; S.urgent = false; S.slot.clear(); S.date = '전체';
+    if (!on) { S.date = w === 'tonight' ? TODAY : addDays(TODAY, 1); if (w === 'tonight') S.slot.add('저녁'); }
+    render();
+    track('quick_filter', { which: w, on: on ? 'n' : 'y', result_count: countWith({}), board: S.board, region: S.r1 });
+  };
+  $('qTonight').onclick = () => quickTap('tonight');
+  $('qTomorrow').onclick = () => quickTap('tomorrow');
   setInterval(() => { // 남은 시간 갱신: '곧 시작' 필터 중이면 다시 그리고, 아니면 꼬리표만 바꿈
     if (document.hidden || MY) return;
     if (S.soon || S.urgent) { if (!document.querySelector('.navbox, .repbox, .cafebox')) render(); return; }
