@@ -9,7 +9,7 @@ const DOCS = new URL('../docs/', import.meta.url);
 const LASTMOD = new URL('../data/lastmod.json', import.meta.url); // 페이지별 마지막으로 내용이 바뀐 날(사이트맵 lastmod용)
 const HIST = new URL('../data/history.json', import.meta.url); // 지역 페이지 '최근 경향' 통계용 누적 기록(공개 안 됨)
 const GA_ID = 'G-0DWSLR5007';
-const KAKAO_JS_KEY = '759aec05bbf01e6fb1bc171e30d00ce5'; // 카카오톡 공유(공유 페이지 버튼) — docs/index.html의 KAKAO_JS_KEY와 같은 값. 비어 있으면 공유창·복사
+const KAKAO_JS_KEY = ''; // 12-14 카카오 콘솔에 도메인 등록 전까지 비움(등록 안 된 상태로 부르면 폰에서 4019 '요청 실패' 화면만 뜸). 등록 뒤 '759aec05bbf01e6fb1bc171e30d00ce5'로 되돌릴 것. 카카오톡 공유(공유 페이지 버튼) — docs/index.html의 KAKAO_JS_KEY와 같은 값. 비어 있으면 공유창·복사
 const GUIDE_UPDATED = '2026-12-14'; // docs/guide/index.html(손으로 쓰는 이용 가이드)를 고친 날 — 고치면 같이 바꿀 것
 
 export const R1 = { 서울: 'seoul', 경기: 'gyeonggi', 인천: 'incheon' };
