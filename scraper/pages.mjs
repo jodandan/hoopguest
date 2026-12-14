@@ -688,7 +688,7 @@ export async function buildPages(data) {
       title: `${g.name} 농구 게스트 · 픽업게임 (${area}) | 훕게스트`,
       desc: `${area} ${g.name}에서 열리는 농구 게스트 구함·픽업게임·교류전 모집 글을 모아봐요. ${spanWord(today, hist.since)} ${g.rows.length}건${mine.length ? `, 지금 ${mine.length}건 모집 중` : ''}. 5분마다 확인해 갱신.`,
       h1: `${g.name} 농구 게스트 · 픽업게임`,
-      intro: `${area} ${g.name}에서 열리는 농구 게스트·픽업게임·교류전 모집 글이에요. ${spanWord(today, hist.since)} 동안 ${g.rows.length}건이 올라왔어요.`,
+      intro: `${area} ${g.name}에서 열리는 농구 게스트·픽업게임·교류전 모집 글이에요.`, // 최근 건수는 바로 아래 요약 문장(aboutBlocks)에 있어 반복하지 않음
       posts: mine,
       empty: `<p class="empty">지금 ${esc(g.name)} 모집 글은 없어요. <a href="${reg}">${esc(area)} 전체 모집 글</a>을 확인해 보세요.</p>`,
       extra: `<div class="mp"><a href="https://map.kakao.com/link/to/${g.id}" target="_blank" rel="noopener">카카오맵 길찾기</a><a href="https://map.naver.com/p/search/${encodeURIComponent(g.q)}" target="_blank" rel="noopener">네이버 지도</a></div>`,
