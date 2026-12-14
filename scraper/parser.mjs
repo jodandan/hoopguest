@@ -134,6 +134,8 @@ export function parseRegion(title, headCont) {
   let r2 = hit && (!r1 || hit.r1 === r1) ? hit.name : null;
   if (r1 === '광주' && headCont === '경기') { r1 = '경기'; r2 = '경기광주'; }
   if (r1 === '경기' && !r2 && /광주(?!광역)/.test(t)) r2 = '경기광주';
+  // 말머리 없이 '광주시'·'오포' 등 경기광주 동네만 쓴 글을 광주광역시로 읽지 않게 (예: '12.13(일) 09~11시, 광주시, 게스트')
+  if (r1 === '광주' && hit && hit.name === '경기광주' && !/광주광역/.test(t)) { r1 = '경기'; r2 = '경기광주'; }
   return { region1: r1, region2: r2 };
 }
 
