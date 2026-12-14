@@ -559,6 +559,8 @@ body{background-image:radial-gradient(color-mix(in srgb,var(--text) 6%,transpare
       if (ng[1] === '1') { if (confirm('이 기기를 방문 통계(GA)에서 뺄까요? (운영자용)')) localStorage.setItem('bdr.noga', '1'); }
       else { localStorage.removeItem('bdr.noga'); setTimeout(function () { alert('이 기기도 다시 방문 통계(GA)에 잡힙니다.'); }, 300); } }
     NOGA = localStorage.getItem('bdr.noga') === '1'; } catch (e) {}
+  // 봇 집계 제외: 자동 브라우저(webdriver·Headless·봇 UA)와 800x600 화면(12/7주 파리·산호세 봇 38명 전부 이 해상도, 실제 사용자 0명)은 GA를 안 불러옴
+  try { if (navigator.webdriver || /HeadlessChrome|bot|crawl|spider|Lighthouse/i.test(navigator.userAgent) || (screen.width === 800 && screen.height === 600)) NOGA = true; } catch (e) {}
   // 어디서 열었나: 인앱 브라우저(카톡·인스타 등)는 알림·설치가 안 됨 → 화면 분기 + GA browser_ctx
   (function () { var u = navigator.userAgent, sa = false;
     window.HG_INAPP = /KAKAOTALK/i.test(u) ? 'kakao' : /Instagram/.test(u) ? 'instagram' : /FBAN|FBAV/.test(u) ? 'facebook' : /NAVER\(inapp/.test(u) ? 'naver' : /DaumApps\//.test(u) ? 'daum' : /\bBAND\//.test(u) ? 'band' : /\bLine\//.test(u) ? 'line' : /; wv\)/.test(u) ? 'webview' : '';
