@@ -161,7 +161,7 @@ const eventsLd = posts => posts.map(sportsEvent).filter(Boolean).slice(0, 30).ma
 // 카톡 안 브라우저로 열었고 utm이 없으면 GA에만 kakao/social 표시(첫 화면과 같은 규칙) — 카톡 링크 유입이 '직접'에 묻히지 않게
 const gaScript = (pt, pid = '', head = '') => `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}let ng=0;try{ng=localStorage.getItem('bdr.noga')==='1'}catch(e){}if(!ng&&location.hostname==='hoopguest.kro.kr'){const s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);gtag('js',new Date());var c={};try{if(/KAKAOTALK/i.test(navigator.userAgent)&&!/[?&]utm_source=/.test(location.search)&&!/(^|\\.)kakao\\.com$/.test(document.referrer?new URL(document.referrer).hostname:'')){var l=new URL(location.href);l.hash='';l.searchParams.set('utm_source','kakao');l.searchParams.set('utm_medium','social');c.page_location=l.toString()}}catch(e){}gtag('config','${GA_ID}',c);${head}var PID='${pid}';document.addEventListener('click',function(e){if(!e.target.closest)return;var b={page_type:'${pt}',transport_type:'beacon'},o=function(x){if(PID&&!x.post_id)x.post_id=PID;for(var k in b)x[k]=b[k];return x},a=e.target.closest('a[data-k]');if(a){gtag('event','open_post',o({post_id:a.dataset.k,board:a.dataset.b||'guest',region1:a.dataset.r||'기타'}));return}a=e.target.closest('a[href*="cafe.daum.net"],a[href*="cafe.naver.com"]');if(a){gtag('event','cafe_join',o({src:/naver/.test(a.href)?'naver':'daum'}));return}a=e.target.closest('a[href*="map.kakao.com"],a[href*="map.naver.com"]');if(a){gtag('event','directions',o({app:/naver/.test(a.href)?'naver':'kakao'}));return}a=e.target.closest('a[href^="/"]');if(a)gtag('event','nav_click',o({spot:a.dataset.spot||(a.closest('.bc')?'breadcrumb':a.closest('.hdr')?'logo':'link'),link_url:a.getAttribute('href')}))});}</script>`;
 const CAFE_NOTE = '<p class="cm">글을 누르면 카페 원문으로 가요(카페 회원만 볼 수 있어요): <a href="https://m.cafe.daum.net/dongarry" target="_blank" rel="noopener">[BDR]동아리농구방</a> · <a href="https://m.cafe.naver.com/cornrow" target="_blank" rel="noopener">NSB 농심카페</a></p>';
-function page({ path, title, desc, h1, intro, posts, today, updated, crumbs, links, cta, home, trend = '', robots = '', empty = '', extra = '', place = null }) {
+function page({ path, title, desc, h1, intro, posts, today, updated, crumbs, links, cta, home, trend = '', robots = '', empty = '', extra = '', place = null, about = null }) {
   const url = `${SITE}${path}`;
   const groups = new Map();
   for (const p of posts) { const k = p.date || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
@@ -171,6 +171,8 @@ function page({ path, title, desc, h1, intro, posts, today, updated, crumbs, lin
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + u })) },
     ...eventsLd(posts)];
   if (place) ld.push({ '@context': 'https://schema.org', '@type': 'SportsActivityLocation', ...place });
+  // 페이지 요약을 description으로 — AI·검색이 '몇 월 며칠 기준 몇 건'을 그대로 인용할 수 있게
+  if (about) ld.push({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: h1, url, inLanguage: 'ko-KR', description: about.text, dateModified: updated, isPartOf: { '@type': 'WebSite', name: '훕게스트', url: SITE + '/' } });
   return `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
@@ -199,6 +201,8 @@ li{background:var(--card);border:2px solid var(--line);padding:10px 12px;margin-
 li .t{font-weight:700;grid-row:span 2;min-width:44px}
 li a{color:var(--text);text-decoration:none;word-break:keep-all;overflow-wrap:anywhere} li a:hover{text-decoration:underline}
 li .m{font-size:13px;color:var(--sub)} li .near{color:var(--text)}
+.sum{margin:-6px 0 12px;font-size:14px;line-height:1.6;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.qa h3{font-size:15px;line-height:1.45;margin:16px 0 4px;word-break:keep-all;overflow-wrap:anywhere} .qa p{margin:0;font-size:14px;line-height:1.65;color:var(--sub);word-break:keep-all;overflow-wrap:anywhere} .qa a{color:var(--text);font-weight:700}
 .trend{margin-top:26px;padding:12px 14px;border:2px solid var(--line);background:var(--card)} .trend h2{margin-top:0;border:0;font-size:16px} .trend p{margin:0} .trend p+p{margin-top:8px;font-size:14px;color:var(--sub)} .trend p b{color:var(--text)} .trend a{color:var(--text);display:inline-block;padding:2px 0}
 .mp{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px} .mp a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font-weight:700;text-decoration:none;font-size:14px}
 .empty{padding:20px;border:2px dashed var(--line);background:var(--card)}
@@ -270,10 +274,10 @@ ${gaScript(path.startsWith('/g/') ? 'gym' : 'region')}
 <nav class="bc" aria-label="위치">${crumbs.map(([n, u], i) => i === crumbs.length - 1 ? esc(n) : `<a href="${u}">${esc(n)}</a> › `).join('')}</nav>
 <h1>${esc(h1)}</h1>
 <p class="intro">${esc(intro)}</p>
-<div class="top">${extra}<a class="cta" href="${esc(cta)}" data-spot="cta_filter">날짜·시간 필터로 보기 →</a></div>
+${about ? about.sum : ''}<div class="top">${extra}<a class="cta" href="${esc(cta)}" data-spot="cta_filter">날짜·시간 필터로 보기 →</a></div>
 ${posts.length ? CAFE_NOTE : ''}${list}
 ${trend}
-<section class="links">${links.map(([t, ls]) => `<h2>${esc(t)}</h2><p>${ls.map(([n, u]) => `<a href="${u}">${esc(n)}</a>`).join('')}</p>`).join('')}</section>
+${about ? about.qa : ''}<section class="links">${links.map(([t, ls]) => `<h2>${esc(t)}</h2><p>${ls.map(([n, u]) => `<a href="${u}">${esc(n)}</a>`).join('')}</p>`).join('')}</section>
 <footer>다음카페 [BDR]동아리농구방과 네이버 카페 NSB 농심카페(운영진 허락)의 공개 글 제목만 모아 5분마다 확인해 갱신하는 비공식 사이트입니다. 비용·장소·연락처는 원문에서 확인하세요. 마지막 갱신: ${esc(new Date(Date.parse(updated) + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '))} (KST) · <a href="/guide/">농구 게스트 이용 가이드</a></footer>
 <script>fetch('/notice.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(n){var el=document.getElementById('notice');if(!el||!n||!n.on||!n.text)return;try{if(JSON.parse(localStorage.getItem('bdr.noticeX')||'""')===n.id)return}catch(e){}var e=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};el.innerHTML='<span>'+e(n.text)+'</span>'+(n.link&&String(n.link).indexOf('https://')===0?' <a href="'+e(n.link)+'" target="_blank" rel="noopener">'+e(n.linkText||'바로가기')+'</a>':'')+'<button class="noticex" type="button" aria-label="공지 닫기">✕</button>';el.hidden=false;el.querySelector('.noticex').onclick=function(){el.hidden=true;try{localStorage.setItem('bdr.noticeX',JSON.stringify(n.id))}catch(e){}if(window.gtag)gtag('event','notice',{id:n.id,act:'close',page_type:'sub'})};var nl=el.querySelector('a');if(nl)nl.addEventListener('click',function(){if(window.gtag)gtag('event','notice',{id:n.id,act:'click',page_type:'sub',transport_type:'beacon'})});if(window.gtag)gtag('event','notice',{id:n.id,act:'view',page_type:'sub'})}).catch(function(){})</script>
 </main></body></html>`;
@@ -492,6 +496,16 @@ const hasBatchim = w => { const c = String(w).charCodeAt(String(w).length - 1); 
 const iga = w => w + (hasBatchim(w) ? '이' : '가');
 const ieyo = w => w + (hasBatchim(w) ? '이에요' : '예요');
 const top = (arr, n) => Object.entries(arr.reduce((m, x) => (x && (m[x] = (m[x] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]).slice(0, n);
+// 기록에서 장소별 건수 [{n, g(체육관 페이지), v(이름)}] — 많은 순
+function venueCounts(rows, gyms = []) {
+  const gq = new Map(gyms.map(g => [g.id, g]));
+  // 장소 이름 앞의 지역명 떼기('구로항동생활체육관' → '항동생활체육관')해서 같은 곳을 한 줄로
+  const vn = v => { if (!v) return ''; for (const n of R_NAMES) if (v.startsWith(n) && v.length - n.length >= 4 && !/^(구민|구청|시민|군민|종합|국민|문화|생활|다목적|실내|청소년|체육)/.test(v.slice(n.length))) return v.slice(n.length); return v; };
+  const gv = new Map(); gyms.forEach(g => { gv.set(vn(g.name.replace(/\s/g, '')), g); g.rows.forEach(r => r.v && gv.set(vn(r.v), g)); });
+  const vc = new Map();
+  for (const r of rows) { const v = vn(r.v); const g = (r.id && gq.get(r.id)) || (v && gv.get(v)); const k = g ? g.path : v; if (!k) continue; const e = vc.get(k) || { n: 0, g, v }; e.n++; vc.set(k, e); }
+  return [...vc.values()].sort((a, b) => b.n - a.n);
+}
 // gyms: 체육관 페이지 연결용 [{id, path, name}] — 경향 문단의 '자주 열리는 장소'를 그 페이지로 링크
 function trendHtml(rows, name, today, since, gyms = [], noVenue = false) {
   if (rows.length < 3) return '';
@@ -505,13 +519,7 @@ function trendHtml(rows, name, today, since, gyms = [], noVenue = false) {
   const bySl = ['오전', '오후', '저녁'].map(s => [s, rows.filter(r => r.s === s).length]).filter(([, n]) => n);
   const weekend = byWd[0][1] + byWd[6][1];
   // 자주 열리는 장소: 체육관 페이지가 있으면 링크, 없으면 제목에서 찾은 장소 이름
-  const gq = new Map(gyms.map(g => [g.id, g]));
-  // 장소 이름 앞의 지역명 떼기('구로항동생활체육관' → '항동생활체육관')해서 같은 곳을 한 줄로
-  const vn = v => { if (!v) return ''; for (const n of R_NAMES) if (v.startsWith(n) && v.length - n.length >= 4 && !/^(구민|구청|시민|군민|종합|국민|문화|생활|다목적|실내|청소년|체육)/.test(v.slice(n.length))) return v.slice(n.length); return v; };
-  const gv = new Map(); gyms.forEach(g => { gv.set(vn(g.name.replace(/\s/g, '')), g); g.rows.forEach(r => r.v && gv.set(vn(r.v), g)); });
-  const vc = new Map();
-  for (const r of rows) { const v = vn(r.v); const g = (r.id && gq.get(r.id)) || (v && gv.get(v)); const k = g ? g.path : v; if (!k) continue; const e = vc.get(k) || { n: 0, g, v }; e.n++; vc.set(k, e); }
-  const vs = [...vc.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  const vs = venueCounts(rows, gyms).slice(0, 5);
   const vHtml = vs.length && !noVenue ? `<p><b>자주 열리는 장소</b> ${vs.map(e => e.g ? `<a href="${e.g.path}">${esc(e.g.name)}</a> ${e.n}건` : `${esc(e.v)} ${e.n}건`).join(' · ')}</p>` : '';
   // 10-24 고유 본문 보강: 평일·주말 시간대, 가장 많은 요일+시간대 조합, 최근 7일 변화, 글 종류별 안내 (그 지역 숫자로 만든 문장)
   const isWe = r => { const w = new Date(r.d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6; };
@@ -531,6 +539,45 @@ function trendHtml(rows, name, today, since, gyms = [], noVenue = false) {
   const tHtml = tips.length ? `<p>${tips.join(' ')}</p>` : '';
   return `<section class="trend"><h2>${esc(name)} 농구 모집 경향</h2><p>${span} 기준 ${esc(name)} 농구 모집 글은 ${rows.length}건(${esc(kinds)})이에요.${wd.length ? ` 요일은 ${esc(iga(wd.join('·')))} 가장 많았고` : ''}${sl.length ? `${wd.length ? ',' : ''} 시간대는 ${esc(iga(sl[0]))} 가장 많았어요.` : wd.length ? '요.' : ''} 주말(토·일) 글은 ${weekend}건으로 전체의 ${Math.round(weekend / rows.length * 100)}%예요.</p>
 ${tHtml}<p><b>요일별</b> ${byWd.map(([w, n]) => `${w} ${n}`).join(' · ')}${bySl.length ? `<br><b>시간대별</b> ${bySl.map(([s, n]) => `${s} ${n}건`).join(' · ')}` : ''}</p>${vHtml}</section>`;
+}
+// 12-14 AI 답변·검색 인용용: 맨 위 두 문장 요약(기준 날짜·지금 글 수·잘 열리는 때) + 아래 '자주 묻는 질문'(그 동네·체육관 숫자로 만든 답)
+// ChatGPT가 동네 페이지를 직접 링크해 주고 있어, 질문에 바로 답하는 문장을 페이지 안에 둠. FAQPage 구조화 데이터는 넣지 않음(구글 리치 결과 종료)
+const addDay = (ymd, n) => new Date(Date.parse(ymd + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const ymdKo = ymd => { const [y, m, d] = ymd.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
+const eunNeun = w => w + (hasBatchim(w) ? '은' : '는');
+function aboutBlocks({ name, short = name, mine, rows, today, since, updated = '', gyms = [], noVenue = false, near = [] }) {
+  const tmr = addDay(today, 1), wk = addDay(today, 6);
+  const nT = mine.filter(p => p.date === today).length, nM = mine.filter(p => p.date === tmr).length, nW = mine.filter(p => p.date && p.date <= wk).length;
+  const span = spanWord(today, since);
+  const wdOf = r => WEEK[new Date(r.d + 'T00:00:00Z').getUTCDay()];
+  const combo = top(rows.filter(r => r.s).map(r => `${wdOf(r)}요일 ${SLOT_WORD[r.s] || r.s}`), 1)[0];
+  const wd2 = top(rows.map(r => wdOf(r) + '요일'), 2).map(([k]) => k);
+  const sl = (top(rows.map(r => SLOT_WORD[r.s]), 1)[0] || [])[0];
+  const weekend = rows.filter(r => /[일토]/.test(wdOf(r))).length;
+  const vs = noVenue ? [] : venueCounts(rows, gyms).slice(0, 3);
+  const dayBits = [nT && `오늘 ${nT}건`, nM && `내일 ${nM}건`].filter(Boolean).join(', ');
+  // 요약(글자만 — 구조화 데이터 description에도 그대로 씀)
+  const s1 = `${ymdKo(today)} 기준 ${name}에서 모집 중인 농구 게스트·픽업게임·교류전 글은 ${mine.length ? `${mine.length}건${dayBits ? `(${dayBits})` : ''}이에요.` : '없어요.'}`;
+  const s2 = rows.length >= 3 ? ` ${span} 동안 ${rows.length}건이 올라왔고${combo && combo[1] >= 2 ? `, ${combo[0]}(${combo[1]}건)에 가장 많이 열렸어요.` : wd2.length ? `, ${iga(wd2[0])} 가장 많았어요.` : '요.'}`
+    : !mine.length && near.length ? ` 가까운 ${near.slice(0, 2).map(([l, , n]) => `${l} ${n}건`).join(', ')}을 함께 볼 수 있어요.` : '';
+  const text = s1 + s2;
+  const sum = `<p class="sum">${esc(text)}</p>`;
+  // 자주 묻는 질문
+  const nowHm = updated ? new Date(Date.parse(updated) + 9 * 3600e3).toISOString().slice(11, 16) : '00:00'; // 갱신 시각(KST) 이후에 시작하는 일정만
+  const next = mine.find(p => p.date && p.start && (p.date > today || (p.date === today && p.start > nowHm)));
+  const nearA = near.slice(0, 3).map(([l, u, n]) => `<a href="${u}">${esc(l)}</a> ${n}건`).join(', ');
+  const qs = [];
+  qs.push([`지금 ${short}에서 뛸 수 있는 농구 게스트 자리가 있나요?`,
+    mine.length ? `${esc(ymdKo(today))} 기준 ${mine.length}건이 모집 중이에요${dayBits ? `(${esc(dayBits)})` : ''}.${nW && nW !== mine.length ? ` 그중 이번 주(7일 안) 일정은 ${nW}건이에요.` : ''}${next ? ` 가장 가까운 일정은 ${esc(dayLabel(next.date, today).replace(' · ', ' '))} ${esc(next.start)} ${esc(BOARD_NAME[next.board] || '게스트')} 글이에요.` : ''} 위 목록에서 제목을 누르면 카페 원문으로 가요.${nearA ? ` 가까운 동네도 보세요: ${nearA}.` : ''}`
+      : `지금은 ${esc(short)} 모집 글이 없어요.${nearA ? ` 가까운 동네에 글이 있어요: ${nearA}.` : ''} 새 글은 5분마다 확인해 이 페이지에 바로 반영돼요.`]);
+  if (rows.length >= 3) qs.push([`${short}에서 농구 게스트는 언제 많이 구하나요?`,
+    `${esc(span)} 동안 올라온 ${rows.length}건을 보면 ${wd2.length ? `${esc(iga(wd2.join('·')))} 많고` : ''}${sl ? `${wd2.length ? ', ' : ''}시간대는 ${esc(iga(sl))} 가장 많아요.` : '요.'}${combo && combo[1] >= 2 ? ` 요일과 시간대를 합치면 ${esc(combo[0])}${hasBatchim(combo[0]) ? '이' : '가'} ${combo[1]}건으로 가장 많았어요.` : ''}${weekend ? ` 주말(토·일) 글은 전체의 ${Math.round(weekend / rows.length * 100)}%예요.` : ' 주말(토·일) 글은 없었어요.'}`]);
+  if (vs.length) qs.push([`${short}에서 농구 모집이 자주 열리는 체육관은 어디인가요?`,
+    `${esc(span)} 기록 기준으로 ${vs.map(e => e.g ? `<a href="${e.g.path}">${esc(e.g.name)}</a>(${e.n}건)` : `${esc(e.v)}(${e.n}건)`).join(', ')} 순으로 많이 나왔어요. 장소 이름은 글 제목에서 찾은 것이라, 정확한 위치는 원문에서 확인하세요.`]);
+  qs.push(['게스트비와 신청 방법은 어떻게 되나요?',
+    `훕게스트는 카페 글 제목만 모아 보여줘서 게스트비·연락처는 원문에서 확인해야 해요. 다음카페 [BDR]동아리농구방이나 네이버 NSB 농심카페에 가입한 뒤 원문 안내대로 문자·카톡·댓글로 신청하면 돼요. 처음이라면 <a href="/guide/">농구 게스트 이용 가이드</a>를 먼저 읽어 보세요.`]);
+  const qa = `<section class="qa"><h2>${esc(name)} 농구 게스트 자주 묻는 질문</h2>${qs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${a}</p>`).join('')}</section>`;
+  return { sum, qa, text };
 }
 // 첫 화면(docs/index.html)에 오늘·내일 글 목록을 미리 심어 둠 — 검색 로봇이 스크립트 없이도 내용을 읽도록
 function ssrList(live, today, gyms = []) {
@@ -597,6 +644,7 @@ export async function buildPages(data) {
       links: [[`${r1} 동네별`, byD], ...(gyms.some(g => g.r1 === r1 && !gymThin(g)) ? [[`${r1} 자주 열리는 체육관`, gyms.filter(g => g.r1 === r1 && !gymThin(g)).slice(0, 20).map(g => [g.name, g.path])]] : []), ['다른 지역', r1Links.filter(([, u]) => u !== `/r/${s1}/`)]],
       cta: `/?r=${encodeURIComponent(r1)}`,
       trend: trendHtml(hist.filter(h => h.r1 === r1), r1, today, hist.since, gyms),
+      about: aboutBlocks({ name: r1, mine: ps, rows: hist.filter(h => h.r1 === r1), today, since: hist.since, updated, gyms }),
     })]);
     for (const [n, s, la, lo] of DISTRICTS[r1]) {
       const me = [r1, n, s, la, lo];
@@ -623,6 +671,8 @@ export async function buildPages(data) {
         links: [...(gymLinks.length ? [[`${nm} 체육관별 모집`, gymLinks]] : []), ['가까운 지역', near.map(([d]) => [label(d[0], d[1]), `/r/${R1[d[0]]}/${d[2]}/`])], ['광역 지역', r1Links]],
         cta: `/?r=${encodeURIComponent('내 근처')}&h=${encodeURIComponent(n)}&km=10`, home: n,
         trend: trendHtml(hRows, nm, today, hist.since, gyms),
+        about: aboutBlocks({ name: nm, short: n === '경기광주' ? '경기 광주' : n, mine, rows: hRows, today, since: hist.since, updated, gyms,
+          near: near.map(([d]) => [label(d[0], d[1]), `/r/${R1[d[0]]}/${d[2]}/`, live.filter(p => p.region1 === d[0] && p.region2 === d[1]).length]).filter(x => x[2]) }),
       }), thin]);
     }
   }
@@ -647,6 +697,7 @@ export async function buildPages(data) {
       links: [...(others.length && g.r1 ? [[`${area} 다른 체육관`, others]] : []), ...(R1[g.r1] ? [[`${area} 농구 게스트`, [[`${area} 전체 모집 글`, reg]]]] : []), ['광역 지역', r1Links]],
       cta: g.r2 ? `/?r=${encodeURIComponent('내 근처')}&h=${encodeURIComponent(g.r2)}&km=10` : g.r1 ? `/?r=${encodeURIComponent(g.r1)}` : '/', home: g.r2,
       trend: trendHtml(g.rows, g.name, today, hist.since, [], true),
+      about: aboutBlocks({ name: g.name, mine, rows: g.rows, today, since: hist.since, updated, noVenue: true }),
     }), gThin]);
   }
   await rm(new URL('r/', DOCS), { recursive: true, force: true });
@@ -672,7 +723,7 @@ export async function buildPages(data) {
   try { lm = JSON.parse(await readFile(LASTMOD, 'utf8')); } catch {}
   const lmNext = {};
   for (const [p, html] of out) {
-    const h = createHash('sha1').update(html.replace(/마지막 갱신: [^<]*/, '').replace(/"numberOfItems":\d+/, '')).digest('hex').slice(0, 12);
+    const h = createHash('sha1').update(html.replace(/마지막 갱신: [^<]*/, '').replace(/"numberOfItems":\d+/, '').replace(/"dateModified":"[^"]*"/, '')).digest('hex').slice(0, 12);
     lmNext[p] = lm[p] && lm[p][0] === h ? lm[p] : [h, lastmod];
   }
   await mkdir(new URL('.', LASTMOD), { recursive: true });
