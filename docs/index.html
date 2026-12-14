@@ -1648,7 +1648,7 @@ h1,h2{text-wrap:balance}
   const ago14 = k => { const t = +store.get(k, 0) || 0; return !!t && Date.now() - t < 14 * 864e5; };
   function canNudge(kind) {
     if (MY || store.get(PUSH_KEY, null)) return false;
-    if (!REVISIT && (kind === 'return' || kind === 'filter')) return false; // 첫 방문엔 알림 제안 안 함(11/2~11/15 노출 약 30·클릭 0 후속). 저장 글 리마인더(save)는 그대로
+    if (!REVISIT && kind === 'return') return false; // 원문 복귀 제안은 다시 온 방문에만(11/2~11/15 노출 약 30·클릭 0 후속). 필터 제안은 12/14부터 첫 방문에도 — 첫 방문자 90%라 재방문만 노리면 노출이 거의 없음(2주 구독 0)
     if (askedVisit && askedVisit !== kind) return false;
     if (askVis().some(k => k !== kind)) return false;
     if (ago14(kind === 'save' ? 'bdr.remindAsk' : NUDGE_KEY)) return false;
@@ -1705,10 +1705,12 @@ h1,h2{text-wrap:balance}
   // 지역·시간대 필터를 처음 바꾼 직후 한 번: 이 조건으로 알림 받을지
   // 시작 조건(저장된 지역·주소 조건)을 기준으로 잡아 두어, 목록을 받기 전에 바꾼 것도 '첫 변경'으로 잡는다
   const filtSigOf = () => [S.r1, [...S.r2].join(), [...S.slot].join(), S.r1 === NEARBY ? S.home : ''].join('|');
-  let filtSig = filtSigOf(), filtWant = false, filtShown = false, filtDone = false, filtTimer = 0, filtReady = false;
-  // 필터를 바꾸자마자 띄우면 고르는 중이라 안 보임 → 마지막 변경 뒤 4초 지나거나 목록을 스크롤하면 띄움
+  let filtSig = filtSigOf(), filtWant = false, filtShown = false, filtDone = false, filtTimer = 0, filtReady = false, filtOk = '', filtBusy = false;
+  // 필터 제안에서 '알림 받기' 한 번으로 바로 켤 수 있는 브라우저인지(인앱·아이폰 사파리 탭·푸시 미지원은 기존처럼 알림 창으로)
+  const pushDirect = () => !!PUSH_API && !INAPP && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  // 필터를 바꾸자마자 띄우면 고르는 중이라 안 보임 → 마지막 변경 뒤 2.5초 지나거나 목록을 스크롤하면 띄움
   const filtGo = () => { clearTimeout(filtTimer); filtTimer = 0; window.removeEventListener('scroll', filtGo); if (document.visibilityState !== 'visible') { filtWant = true; return; } filtReady = true; renderFiltHint(); };
-  const filtWait = () => { clearTimeout(filtTimer); filtTimer = setTimeout(filtGo, 4000); window.removeEventListener('scroll', filtGo); setTimeout(() => window.addEventListener('scroll', filtGo, { passive: true, once: true }), 800); };
+  const filtWait = () => { clearTimeout(filtTimer); filtTimer = setTimeout(filtGo, 2500); window.removeEventListener('scroll', filtGo); setTimeout(() => window.addEventListener('scroll', filtGo, { passive: true, once: true }), 800); };
   function filtLabel() {
     const r2 = [...S.r2].map(shortR2), reg = S.r1 === NEARBY ? (S.home ? `${shortR2(S.home)} 근처` : '내 근처') : r2.length ? r2.slice(0, 2).join('·') + (r2.length > 2 ? ` 외 ${r2.length - 2}` : '') : S.r1 === '전체' ? '' : S.r1;
     return [reg, [...S.slot].join('·')].filter(Boolean).join(' · ');
@@ -1721,7 +1723,14 @@ h1,h2{text-wrap:balance}
     if (filtWant && DATA.length) { filtWant = false; if (has) filtWait(); else { clearTimeout(filtTimer); window.removeEventListener('scroll', filtGo); } }
     if (filtReady) {
       filtReady = false;
-      if (has && !filtShown && !filtDone && canNudge('filter')) { filtShown = true; askedVisit = 'filter'; store.set(NUDGE_KEY, Date.now()); track('alert_nudge', { step: 'shown', via: 'filter', board: S.board }); }
+      if (has && !filtShown && !filtDone && canNudge('filter')) { filtShown = true; askedVisit = 'filter'; store.set(NUDGE_KEY, Date.now()); track('alert_nudge', { step: 'shown', via: 'filter', board: S.board, visit: REVISIT ? 're' : 'first', mode: pushDirect() ? 'direct' : 'panel' }); }
+    }
+    if (filtOk) { // 한 번에 켠 뒤: 같은 자리에서 켜졌다고 알려 줌(닫을 때까지)
+      if (el.dataset.cta === 'ok') return;
+      el.dataset.cta = 'ok'; el.hidden = false; el.setAttribute('aria-live', 'polite'); setTimeout(() => el.setAttribute('aria-live', 'off'), 1500);
+      el.innerHTML = `✓ <b>${esc(filtOk)}</b> 새 글 알림을 켰어요. 조건 바꾸기·끄기는 위쪽 종 버튼에서 할 수 있어요.<span class="acts"><button class="chip sm" id="fhOk" type="button">확인</button></span>`;
+      $('fhOk').onclick = () => { const had = focusIn(el); filtOk = ''; filtDone = true; el.hidden = true; delete el.dataset.cta; focusAfter(el, had); };
+      return;
     }
     if (!filtShown || filtDone || !has || store.get(PUSH_KEY, null)) { el.hidden = true; return; }
     el.hidden = false;
@@ -1731,7 +1740,20 @@ h1,h2{text-wrap:balance}
     el.innerHTML = `<b>${esc(lab)}</b> 새 글이 올라오면 바로 알려드릴게요. 다시 찾아보지 않아도 돼요.<span class="acts"><button class="chip sm primary" id="fhOn" type="button">${ALERT_CTA}</button><button class="chip sm inst" type="button" data-inst="filter" hidden>홈 화면에 추가</button><button class="chip sm" id="fhX" type="button">괜찮아요</button></span>`;
     syncInst();
     const done = () => { const had = focusIn(el); filtDone = true; el.hidden = true; return had; };
-    $('fhOn').onclick = () => { track('alert_nudge', { step: 'open', via: 'filter', board: S.board }); done(); openAlertFlow('filter'); };
+    $('fhOn').onclick = async () => {
+      const direct = pushDirect();
+      track('alert_nudge', { step: 'open', via: 'filter', board: S.board, visit: REVISIT ? 're' : 'first', mode: direct ? 'direct' : 'panel' });
+      if (!direct) { done(); return openAlertFlow('filter'); }
+      if (filtBusy) return; filtBusy = true; // 한 번 누르면 바로 브라우저 권한 창 → 이 조건으로 구독(알림 창을 거치지 않음)
+      const b = $('fhOn'); b.disabled = true; b.textContent = '켜는 중…';
+      const before = Notification.permission;
+      await subscribePush(null, { via: 'filter_hint', quiet: true });
+      filtBusy = false;
+      const perm = Notification.permission, ok = !!store.get(PUSH_KEY, null);
+      track('alert_perm', { via: 'filter', before, result: perm, on: ok ? 'y' : 'n' });
+      if (ok) { filtOk = lab; delete el.dataset.cta; renderFiltHint(); $('fhOk')?.focus({ preventScroll: true }); }
+      else { focusAfter(el, done()); }
+    };
     $('fhX').onclick = () => { track('alert_nudge', { step: 'close', via: 'filter' }); focusAfter(el, done()); };
   }
   function renderFavNote() {
@@ -2023,8 +2045,8 @@ h1,h2{text-wrap:balance}
       await saveSwState({ filters, label, query });
       store.set(PUSH_KEY, { label, at: Date.now() });
       store.set('bdr.alert', pre && pre.pref ? { filters, label, query, pref: pre.pref } : { filters, label, query }); // 로그인 중이면 계정에도 저장 → 알림 켠 내 다른 기기도 같은 조건
-      track('push_subscribe', { board: S.board, region1: S.r1, regions: filters.regions.join(',') || '-', slot: filters.slots.join(',') || '-', week: S.week, via: pre ? (opt.silent ? 'account_link' : 'account') : 'filters' });
-      if (!opt.silent) toast('알림을 켰어요');
+      track('push_subscribe', { board: S.board, region1: S.r1, regions: filters.regions.join(',') || '-', slot: filters.slots.join(',') || '-', week: S.week, via: pre ? (opt.silent ? 'account_link' : 'account') : opt.via || 'filters' });
+      if (!opt.silent && !opt.quiet) toast('알림을 켰어요'); // quiet: 필터 제안 자리에서 직접 '켰어요'를 보여 줄 때
       pushHealth.bad = ''; pushHealth.checkedSrv = sub.endpoint;
       queueRemind(true);
     } catch (e) { if (!opt.silent) toast(String(e && e.message) === 'sw' ? '알림 준비가 아직 안 됐어요. 페이지를 새로고침한 뒤 다시 눌러 주세요' : String(e && e.message) === 'near' ? '‘내 근처’ 알림은 내 동네를 먼저 골라 주세요' : String(e && e.message) === '429' ? '알림 켜기 요청이 많아요. 1시간쯤 뒤에 다시 시도해 주세요' : '알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요'); }
