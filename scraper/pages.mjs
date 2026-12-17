@@ -254,9 +254,9 @@ li a{display:block;padding:4px 0}
 li .t{font:400 19px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:.01em;padding-top:2px}
 li{border-color:var(--card-line,#EFEAE2);border-radius:20px;padding:12px 14px}
 .srcm{font-weight:700}.srcm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:1px}
-.srcm.nv{color:#157A34}.srcm.dm{color:#B4231A}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) li .t{color:var(--btn)}:root:not([data-theme="light"]) .srcm.nv{color:#5FD38A}:root:not([data-theme="light"]) .srcm.dm{color:#FF8A7E}:root:not([data-theme="light"]) li{border-color:var(--line)}}
-:root[data-theme="dark"] li .t{color:var(--btn)}:root[data-theme="dark"] .srcm.nv{color:#5FD38A}:root[data-theme="dark"] .srcm.dm{color:#FF8A7E}:root[data-theme="dark"] li{border-color:var(--line)}
+.srcm.nv{color:#3E6B45}.srcm.dm{color:#8E3B2C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) li .t{color:var(--btn)}:root:not([data-theme="light"]) .srcm.nv{color:#8FBF95}:root:not([data-theme="light"]) .srcm.dm{color:#E39A86}:root:not([data-theme="light"]) li{border-color:var(--line)}}
+:root[data-theme="dark"] li .t{color:var(--btn)}:root[data-theme="dark"] .srcm.nv{color:#8FBF95}:root[data-theme="dark"] .srcm.dm{color:#E39A86}:root[data-theme="dark"] li{border-color:var(--line)}
 .c .when{font:400 24px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:.01em}
 /* 10-25 머리 압축: 폰·가로폰에서 첫 글을 위로 (첫 화면 ui-hero와 같은 방향) */
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.top .mp{display:contents}.top .cta{margin:0;padding:0 16px;min-height:40px;display:inline-flex;align-items:center}
@@ -435,9 +435,9 @@ li a{display:block;padding:4px 0}
 li .t{font:400 19px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:.01em;padding-top:2px}
 li{border-color:var(--card-line,#EFEAE2);border-radius:20px;padding:12px 14px}
 .srcm{font-weight:700}.srcm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:1px}
-.srcm.nv{color:#157A34}.srcm.dm{color:#B4231A}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) li .t{color:var(--btn)}:root:not([data-theme="light"]) .srcm.nv{color:#5FD38A}:root:not([data-theme="light"]) .srcm.dm{color:#FF8A7E}:root:not([data-theme="light"]) li{border-color:var(--line)}}
-:root[data-theme="dark"] li .t{color:var(--btn)}:root[data-theme="dark"] .srcm.nv{color:#5FD38A}:root[data-theme="dark"] .srcm.dm{color:#FF8A7E}:root[data-theme="dark"] li{border-color:var(--line)}
+.srcm.nv{color:#3E6B45}.srcm.dm{color:#8E3B2C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) li .t{color:var(--btn)}:root:not([data-theme="light"]) .srcm.nv{color:#8FBF95}:root:not([data-theme="light"]) .srcm.dm{color:#E39A86}:root:not([data-theme="light"]) li{border-color:var(--line)}}
+:root[data-theme="dark"] li .t{color:var(--btn)}:root[data-theme="dark"] .srcm.nv{color:#8FBF95}:root[data-theme="dark"] .srcm.dm{color:#E39A86}:root[data-theme="dark"] li{border-color:var(--line)}
 .c .when{font:400 24px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;letter-spacing:.01em}
 ${THEME_CSS}</style>
 ${gaScript('share', esc(p.key), `gtag('event','shared_post_view',{post_id:'${esc(p.key)}'});`)}
