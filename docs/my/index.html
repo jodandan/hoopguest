@@ -409,6 +409,7 @@ body{background-image:repeating-linear-gradient(90deg,transparent 0 71px,var(--w
 .nudge.on{opacity:1;transform:none}.nudge p{margin:0}.nudge b{color:var(--accent)}.nudge .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nudge .acts .chip{max-width:100%;white-space:normal}
 .nudge .chip.primary{background:var(--accent-strong);border-color:var(--accent-strong);color:var(--on-accent);font-weight:700}
 @media (prefers-reduced-motion:reduce){.nudge{transition:none}}
+#filtHint.float{position:fixed;left:16px;right:76px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;max-width:520px;margin:0 auto;border-color:var(--line2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:12px 14px} /* 스크롤 중에 뜬 필터 알림 제안: 목록 위(화면 밖)가 아니라 화면 아래에 띄움 */
 .fpc .fpanel{display:none}
 .tabs{min-height:48px;box-sizing:border-box}
 @media (max-width:639px),(max-height:500px){.tabs{min-height:44px}}
@@ -846,7 +847,7 @@ h1,h2{text-wrap:balance}
 
   // 떠 있는 층: 토스트(z 40)가 알림 제안 창(z 30) 위. 제안 창이 떠 있으면 토스트를 그 위쪽으로 올려 겹치지 않게
   function placeToast() { // 제안 창·맨 위로 버튼과 겹치지 않게 그 위로 띄움
-    const t = $('toast'), ng = $('alertNudge'), up = $('toTop'); if (!t) return;
+    const t = $('toast'), fh = $('filtHint'), ng = fh && !fh.hidden && fh.classList.contains('float') ? fh : $('alertNudge'), up = $('toTop'); if (!t) return;
     let b = ng && !ng.hidden ? Math.round(innerHeight - ng.offsetTop + 8) : 0;
     if (up && !up.hidden) { t.style.bottom = b ? b + 'px' : ''; const tr = t.getBoundingClientRect(), ur = up.getBoundingClientRect(); if (ur.width && tr.right > ur.left - 4 && tr.left < ur.right + 4) b = Math.max(b, Math.round(innerHeight - ur.top + 8)); }
     t.style.bottom = b ? b + 'px' : ''; }
@@ -1731,7 +1732,7 @@ h1,h2{text-wrap:balance}
     const el = $('alertNudge'); if (!el || !nudgeArmed || document.visibilityState !== 'visible' || !canNudge('return')) return;
     nudgeArmed = false; askedVisit = 'return'; store.set(NUDGE_KEY, Date.now());
     el.hidden = false; requestAnimationFrame(() => { el.classList.add('on'); placeToast(); });
-    track('alert_nudge', { step: 'shown', board: S.board });
+    track('alert_nudge', { step: 'shown', via: 'return', board: S.board });
   }
   function hideNudge() {
     const el = $('alertNudge'), had = el.contains(document.activeElement);
@@ -1739,8 +1740,8 @@ h1,h2{text-wrap:balance}
     if (had) { const a = nudgeKey && document.querySelector(`#list a.title[data-key="${CSS.escape(nudgeKey)}"]`); (a && a.getClientRects().length ? a : $('list')).focus({ preventScroll: true }); }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(showNudge, 600); });
-  $('ngX').onclick = () => { track('alert_nudge', { step: 'close' }); hideNudge(); };
-  $('ngOn').onclick = () => { track('alert_nudge', { step: 'open', board: S.board }); hideNudge(); openAlertFlow('return'); };
+  $('ngX').onclick = () => { track('alert_nudge', { step: 'close', via: 'return' }); hideNudge(); };
+  $('ngOn').onclick = () => { track('alert_nudge', { step: 'open', via: 'return', board: S.board }); hideNudge(); openAlertFlow('return'); };
   // 알림 창 열기(인앱이면 브라우저로 열기). 아이폰 사파리는 알림 창의 '홈 화면에 추가' 안내가 바로 보임
   function openAlertFlow(via) {
     if (INAPP) return openExternal(via);
@@ -1769,23 +1770,30 @@ h1,h2{text-wrap:balance}
     if (filtWant && DATA.length) { filtWant = false; if (has) filtWait(); else { clearTimeout(filtTimer); window.removeEventListener('scroll', filtGo); } }
     if (filtReady) {
       filtReady = false;
-      if (has && !filtShown && !filtDone && canNudge('filter')) { filtShown = true; askedVisit = 'filter'; store.set(NUDGE_KEY, Date.now()); track('alert_nudge', { step: 'shown', via: 'filter', board: S.board, visit: REVISIT ? 're' : 'first', mode: pushDirect() ? 'direct' : 'panel' }); }
+      if (has && !filtShown && !filtDone && canNudge('filter')) {
+        filtShown = true; askedVisit = 'filter'; store.set(NUDGE_KEY, Date.now());
+        // 목록 위 제자리가 화면 밖이면(필터 바꾸고 바로 스크롤한 경우) 화면 아래에 띄움 — 12/14~21 노출 16명·누름 0명, 390px에서 제자리가 화면 217px 위였음
+        el.hidden = false; const r = el.getBoundingClientRect(), hd = document.querySelector('header'), top = hd && getComputedStyle(hd).position.match(/sticky|fixed/) ? hd.getBoundingClientRect().bottom : 0;
+        el.classList.toggle('float', r.top < top || r.bottom > innerHeight);
+        track('alert_nudge', { step: 'shown', via: 'filter', board: S.board, visit: REVISIT ? 're' : 'first', mode: pushDirect() ? 'direct' : 'panel', pos: el.classList.contains('float') ? 'float' : 'inline' });
+        requestAnimationFrame(placeToast);
+      }
     }
     if (filtOk) { // 한 번에 켠 뒤: 같은 자리에서 켜졌다고 알려 줌(닫을 때까지)
       if (el.dataset.cta === 'ok') return;
       el.dataset.cta = 'ok'; el.hidden = false; el.setAttribute('aria-live', 'polite'); setTimeout(() => el.setAttribute('aria-live', 'off'), 1500);
       el.innerHTML = `✓ <b>${esc(filtOk)}</b> 새 글 알림을 켰어요. 조건 바꾸기·끄기는 위쪽 종 버튼에서 할 수 있어요.<span class="acts"><button class="chip sm" id="fhOk" type="button">확인</button></span>`;
-      $('fhOk').onclick = () => { const had = focusIn(el); filtOk = ''; filtDone = true; el.hidden = true; delete el.dataset.cta; focusAfter(el, had); };
+      $('fhOk').onclick = () => { const had = focusIn(el); filtOk = ''; filtDone = true; el.hidden = true; placeToast(); delete el.dataset.cta; focusAfter(el, had); };
       return;
     }
-    if (!filtShown || filtDone || !has || store.get(PUSH_KEY, null)) { el.hidden = true; return; }
+    if (!filtShown || filtDone || !has || store.get(PUSH_KEY, null)) { if (!el.hidden) { el.hidden = true; placeToast(); } return; }
     el.hidden = false;
     const lab = filtLabel();
     if (el.dataset.cta === ALERT_CTA && el.querySelector('b')) { const b = el.querySelector('b'); if (b.textContent !== lab) b.textContent = lab; return; } // 조건 이름만 바꿈(낭독 최소화)
     el.dataset.cta = ALERT_CTA; el.setAttribute('aria-live', 'polite'); setTimeout(() => el.setAttribute('aria-live', 'off'), 1500); // 처음 한 번만 읽힘
     el.innerHTML = `<b>${esc(lab)}</b> 새 글이 올라오면 바로 알려드릴게요. 다시 찾아보지 않아도 돼요.<span class="acts"><button class="chip sm primary" id="fhOn" type="button">${ALERT_CTA}</button><button class="chip sm inst" type="button" data-inst="filter" hidden>홈 화면에 추가</button><button class="chip sm" id="fhX" type="button">괜찮아요</button></span>`;
     syncInst();
-    const done = () => { const had = focusIn(el); filtDone = true; el.hidden = true; return had; };
+    const done = () => { const had = focusIn(el); filtDone = true; el.hidden = true; placeToast(); return had; };
     $('fhOn').onclick = async () => {
       const direct = pushDirect();
       track('alert_nudge', { step: 'open', via: 'filter', board: S.board, visit: REVISIT ? 're' : 'first', mode: direct ? 'direct' : 'panel' });
@@ -2003,7 +2011,12 @@ h1,h2{text-wrap:balance}
     box.querySelector('[data-ext]')?.addEventListener('click', () => openExternal('panel'));
     box.querySelector('[data-copy]')?.addEventListener('click', copyUrl);
     const on = $('pushOn'), off = $('pushOff');
-    if (on) on.onclick = subscribePush;
+    if (on) on.onclick = async () => { // 알림 창 '알림 켜기' — 누름·권한 결과를 남김(12/22 전엔 성공 때만 기록돼 사각지대)
+      const perm = () => 'Notification' in window ? Notification.permission : 'none', before = perm(), cur = !!store.get(PUSH_KEY, null);
+      track('push_panel_click', { act: cur ? 'change' : 'on', before });
+      await subscribePush();
+      if (!cur) track('alert_perm', { via: 'panel', before, result: perm(), on: store.get(PUSH_KEY, null) ? 'y' : 'n' });
+    };
     if (off) off.onclick = unsubscribePush;
     if ($('pushTest')) $('pushTest').onclick = testPush;
     if ($('pushFix')) $('pushFix').onclick = () => repairPush();
