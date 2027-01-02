@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>페이지를 찾을 수 없어요 — 훕게스트</title>
-<meta http-equiv="refresh" content="3;url=/">
 <script>try{var t=JSON.parse(localStorage.getItem('bdr.theme')||'null');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
   :root{--bg:#F6F2EC;--text:#17181A;--card:#fff;--line:#E8E2D8;--btn:#CF3326;--btn-text:#fff;--cs:0 1px 2px rgba(70,50,20,.05),0 3px 12px rgba(70,50,20,.06);color-scheme:light}
@@ -24,8 +23,8 @@
 <body>
   <main class="b">
     <img class="ball" src="/ball.svg" alt="" width="44" height="44"><h1 id="h">페이지를 찾을 수 없어요</h1>
-    <div id="d">잠시 후 첫 화면으로 이동해요.</div>
-    <script>if(location.pathname.indexOf('/p/')===0){document.getElementById('h').textContent='지난 모집 글이에요';document.getElementById('d').textContent='모집 기간이 지나 내려간 글이에요. 지금 올라온 글을 보여 드릴게요.';}</script>
+    <div id="d">주소가 바뀌었거나 없는 페이지예요. 지금 올라온 글은 첫 화면에서 볼 수 있어요.</div>
+    <script>if(location.pathname.indexOf('/p/')===0){document.getElementById('h').textContent='지난 모집 글이에요';document.getElementById('d').textContent='모집 기간이 지나 내려간 글이에요. 지금 올라온 글은 첫 화면에서 볼 수 있어요.';}</script>
     <a href="/">게스트 목록 보기</a>
   </main>
 </body>
