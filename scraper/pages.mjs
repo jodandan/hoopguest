@@ -11,7 +11,7 @@ const LASTMOD = new URL('../data/lastmod.json', import.meta.url); // 페이지�
 const HIST = new URL('../data/history.json', import.meta.url); // 지역 페이지 '최근 경향' 통계용 누적 기록(공개 안 됨)
 const GA_ID = 'G-0DWSLR5007';
 const KAKAO_JS_KEY = '759aec05bbf01e6fb1bc171e30d00ce5'; // 카카오톡 공유(공유 페이지 버튼) — docs/index.html의 KAKAO_JS_KEY와 같은 값. 비어 있으면 공유창·복사
-const GUIDE_UPDATED = '2026-12-14'; // docs/guide/index.html(손으로 쓰는 이용 가이드)를 고친 날 — 고치면 같이 바꿀 것
+const GUIDE_UPDATED = '2027-01-02'; // docs/guide/index.html(손으로 쓰는 이용 가이드)를 고친 날 — 고치면 같이 바꿀 것
 
 export const R1 = { 서울: 'seoul', 경기: 'gyeonggi', 인천: 'incheon' };
 // [표시명(데이터 region2), 슬러그, 위도, 경도]
@@ -62,6 +62,9 @@ body{font-family:var(--f-body);background-image:repeating-linear-gradient(90deg,
 @media (max-width:719px),(orientation:landscape) and (max-height:500px){.hdr .brand b{font-size:28px}}
 h2{font:400 26px/1.2 var(--f-display);border-bottom:0;display:inline-block;box-shadow:inset 0 -3px 0 var(--btn);padding-bottom:2px} h2 small{font:500 13px var(--f-body)}
 .trend h2,.links h2{font:700 16px/1.4 var(--f-body);box-shadow:none;display:block}
+.past{margin:10px 0 4px}.past summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font:700 14px/1.3 var(--f-body);color:var(--sub);border-top:1px dashed currentColor}
+.past summary::-webkit-details-marker{display:none}.past summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 2px}.past[open] summary::before{transform:rotate(45deg)}
+.past summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 ul{display:block}
 li{position:relative;display:block;padding:12px 14px 12px 92px;min-height:56px;overflow:hidden}
 li .t{position:absolute;left:0;top:0;bottom:0;width:78px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 4px;box-sizing:border-box;background:var(--sb);background-image:radial-gradient(circle,rgba(255,255,255,.06) .6px,transparent 1px);background-size:4px 4px;box-shadow:inset -1px 0 0 var(--sb-edge);font:400 20px/1.15 var(--f-led);color:var(--led);text-shadow:0 0 4px var(--led-glow),0 0 12px var(--led-glow);letter-spacing:.02em;padding-top:6px}
@@ -117,8 +120,8 @@ h1,h2{text-wrap:balance}
 // 첫 화면 docs/index.html의 cleanTitle과 같은 정규식. 단 지역 페이지 카드엔 지역 꼬리표가 없어서 앞머리 [지역]은 남기고 날짜·시간만 뗌. 정규식을 고치면 둘 다 고칠 것
 const BR=/^\s*(?:[\[(【][^\]\)】]{1,24}[\]\)】]|[\[(【][^\]\)】]{1,24}(?=\s*[\[(【]))\s*[·,/\-~]?\s*/;
 const DT=/^\s*(?:(?:(?:20)?\d{2}\s*[년.\/-]\s*)?\d{1,2}\s*[\/.월-]\s*\d{1,2}(?!\s*[시:~])\s*(?:일(?!요))?\.?[\s-]*(?:\([^)]{1,6}\)|[월화수목금토일]\s*요일|[월화수목금토일](?![가-힣]))?|\d{1,2}\s*일\s*(?:\([^)]{1,6}\)|[월화수목금토일]요일|(?=\s*(?:오전|오후|저녁|\d)))|오늘|내일|모레|이번\s*주\s*[월화수목금토일]요일?|(?:이번|다음)\s*[월화수목금토일]요일?|[월화수목금토일]요일)\s*[,.·\-~/]?\s*/;
-const H=String.raw`(?:(?:오전|오후|저녁|아침|낮|밤|새벽)\s*)?\d{1,2}\s*(?::\s*\d{2}|시(?!간)\s*(?:\d{1,2}\s*분|\d{2}(?!\s*시)|반)?)`;
-const TM=new RegExp(String.raw`^\s*(?:${H}\s*(?:(?:~|-|–|—|ㅡ|～|부터|에서|\s)\s*${H}?\s*(?:까지)?)?|(?:오전|오후|저녁|아침|밤|새벽)?\s*\d{1,2}\s*(?:~|-|–|—|ㅡ|～|부터)\s*(?:(?:오전|오후|저녁|밤)\s*)?\d{1,2}\s*(?::\s*\d{2}|시(?!간)\s*(?:\d{1,2}\s*분|\d{2}(?!\s*시)|반)?)?\s*(?:까지)?)\s*(?:\(\s*\d+\s*시간\s*\d*분?\s*\))?\s*[,.·\-~/]?\s*`);
+const H=String.raw`(?:(?:오전|오후|저녁|아침|낮|밤|새벽)\s*)?\d{1,2}\s*(?::\s*\d{2}(?:시(?=까지|부터|[^가-힣]|$))?|시(?!간)\s*(?:\d{1,2}\s*분|\d{2}(?!\s*시)|반)?)`;
+const TM=new RegExp(String.raw`^\s*(?:${H}\s*(?:(?:~|-|–|—|ㅡ|～|부터|에서|\s)\s*${H}?\s*(?:까지)?)?|(?:오전|오후|저녁|아침|밤|새벽)?\s*\d{1,2}\s*(?:~|-|–|—|ㅡ|～|부터)\s*(?:(?:오전|오후|저녁|밤)\s*)?\d{1,2}\s*(?::\s*\d{2}(?:시(?=까지|부터|[^가-힣]|$))?|시(?!간)\s*(?:\d{1,2}\s*분|\d{2}(?!\s*시)|반)?)?\s*(?:까지)?)\s*(?:\(\s*\d+\s*시간\s*\d*분?\s*\))?\s*[,.·\-~/]?\s*`);
 function cleanTitle(p) {
   const o = unent(p.title); let head = '', t = o;
   for (let i = 0; i < 3; i++) { const m = t.match(BR); if (!m || !m[0].trim()) break; head += m[0].trim() + ' '; t = t.slice(m[0].length); }
@@ -163,15 +166,22 @@ const eventsLd = posts => posts.map(sportsEvent).filter(Boolean).slice(0, 30).ma
 // 카톡 안 브라우저로 열었고 utm이 없으면 GA에만 kakao/social 표시(첫 화면과 같은 규칙) — 카톡 링크 유입이 '직접'에 묻히지 않게
 const gaScript = (pt, pid = '', head = '') => `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}let ng=0;try{ng=localStorage.getItem('bdr.noga')==='1'||(navigator.webdriver||/HeadlessChrome|bot|crawl|spider|Lighthouse/i.test(navigator.userAgent)||(screen.width==800&&screen.height==600))}catch(e){}if(!ng&&location.hostname==='hoopguest.kro.kr'){const s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);gtag('js',new Date());var c={};try{if(/KAKAOTALK/i.test(navigator.userAgent)&&!/[?&]utm_source=/.test(location.search)&&!/(^|\\.)kakao\\.com$/.test(document.referrer?new URL(document.referrer).hostname:'')){var l=new URL(location.href);l.hash='';l.searchParams.set('utm_source','kakao');l.searchParams.set('utm_medium','social');c.page_location=l.toString()}}catch(e){}gtag('config','${GA_ID}',c);${head}var PID='${pid}';document.addEventListener('click',function(e){if(!e.target.closest)return;var b={page_type:'${pt}',transport_type:'beacon'},o=function(x){if(PID&&!x.post_id)x.post_id=PID;for(var k in b)x[k]=b[k];return x},a=e.target.closest('a[data-k]');if(a){gtag('event','open_post',o({post_id:a.dataset.k,board:a.dataset.b||'guest',region1:a.dataset.r||'기타'}));return}a=e.target.closest('a[href*="cafe.daum.net"],a[href*="cafe.naver.com"]');if(a){gtag('event','cafe_join',o({src:/naver/.test(a.href)?'naver':'daum'}));return}a=e.target.closest('a[href*="map.kakao.com"],a[href*="map.naver.com"]');if(a){gtag('event','directions',o({app:/naver/.test(a.href)?'naver':'kakao'}));return}a=e.target.closest('a[href^="/"]');if(a)gtag('event','nav_click',o({spot:a.dataset.spot||(a.closest('.bc')?'breadcrumb':a.closest('.hdr')?'logo':'link'),link_url:a.getAttribute('href')}))});}</script>`;
 const CAFE_NOTE = '<p class="cm">글을 누르면 카페 원문으로 가요(카페 회원만 볼 수 있어요): <a href="https://m.cafe.daum.net/dongarry" target="_blank" rel="noopener">[BDR]동아리농구방</a> · <a href="https://m.cafe.naver.com/cornrow" target="_blank" rel="noopener">NSB 농심카페</a></p>';
+// 오늘 글 중 이미 시작한 것(갱신 시각 기준). 오전·오후가 불확실한 글은 시작 안 한 것으로 둠 — 첫 화면 isLive와 같은 기준
+const hmKst = updated => updated ? new Date(Date.parse(updated) + 9 * 3600e3).toISOString().slice(11, 16) : '00:00';
+const started = (p, today, updated) => p.date === today && !!p.start && !p.amb && p.start <= hmKst(updated);
 function page({ path, title, desc, h1, intro, posts, today, updated, crumbs, links, cta, home, trend = '', robots = '', empty = '', extra = '', place = null, about = null }) {
   const url = `${SITE}${path}`;
   const groups = new Map();
-  for (const p of posts) { const k = p.date || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
-  const list = posts.length ? [...groups].map(([d, ps]) => `<h2>${esc(dayLabel(d, today)).replace(/(\d{1,2}\/\d{1,2})/, '<i class="dn">$1</i>')} <small>${ps.length}건</small></h2><ul>${ps.map(p => `<li>${p.start ? `<span class="t"><b>${esc(p.start)}</b><i>${p.end ? esc(p.end) + '까지' : ''}</i>${p.amb ? '<em title="제목에 오전·오후 표시가 없어요. 원문을 확인하세요">오전·저녁?</em>' : ''}</span>` : `<span class="t off"><b>--:--</b><i>${esc(p.slot ? p.slot + ' 미정' : '시간 미정')}</i></span>`}<a href="${esc(p.url)}" rel="nofollow noopener" target="_blank" title="${esc(unent(p.title))}" data-k="${esc(p.key)}" data-b="${esc(p.board || 'guest')}" data-r="${esc(p.region1 || '기타')}">${esc(cleanTitle(p))}</a><span class="m">${home && p.region2 !== home ? `<b class="near">근처 ${esc(where(p))}</b> · ` : ''}<b class="srcm ${p.src === 'naver' ? 'nv' : 'dm'}">${p.src === 'naver' ? '네이버 농심카페' : '다음 BDR 동아리농구방'}</b> · ${BOARD_NAME[p.board] || '게스트'}</span></li>`).join('')}</ul>`).join('')
-    : empty || '<p class="empty">지금은 모집 글이 없어요. 가까운 지역이나 전체 목록을 확인해 보세요.</p>';
+  const open = posts.filter(p => !started(p, today, updated)), past = posts.filter(p => started(p, today, updated));
+  for (const p of open) { const k = p.date || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  const ul = ps => `<ul>${ps.map(p => `<li>${p.start ? `<span class="t"><b>${esc(p.start)}</b><i>${p.end ? esc(p.end) + '까지' : ''}</i>${p.amb ? '<em title="제목에 오전·오후 표시가 없어요. 원문을 확인하세요">오전·저녁?</em>' : ''}</span>` : `<span class="t off"><b>--:--</b><i>${esc(p.slot ? p.slot + ' 미정' : '시간 미정')}</i></span>`}<a href="${esc(p.url)}" rel="nofollow noopener" target="_blank" title="${esc(unent(p.title))}" data-k="${esc(p.key)}" data-b="${esc(p.board || 'guest')}" data-r="${esc(p.region1 || '기타')}">${esc(cleanTitle(p))}</a><span class="m">${home && p.region2 !== home ? `<b class="near">근처 ${esc(where(p))}</b> · ` : ''}<b class="srcm ${p.src === 'naver' ? 'nv' : 'dm'}">${p.src === 'naver' ? '네이버 농심카페' : '다음 BDR 동아리농구방'}</b> · ${BOARD_NAME[p.board] || '게스트'}</span></li>`).join('')}</ul>`;
+  // 이미 시작한 글은 접어서 오늘 목록 아래(오늘 남은 글이 없으면 맨 아래)에 둠
+  const fold = past.length ? `<details class="past"><summary>오늘 이미 시작한 글 ${past.length}건</summary>${ul(past)}</details>` : '';
+  const list = (open.length ? [...groups].map(([d, ps]) => `<h2>${esc(dayLabel(d, today)).replace(/(\d{1,2}\/\d{1,2})/, '<i class="dn">$1</i>')} <small>${ps.length}건</small></h2>${ul(ps)}${d === today ? fold : ''}`).join('')
+    : empty || '<p class="empty">지금은 모집 글이 없어요. 가까운 지역이나 전체 목록을 확인해 보세요.</p>') + (groups.has(today) ? '' : fold);
   const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: '훕게스트', alternateName: ['hoopguest', '농구 게스트 모아보기'], url: SITE + '/' },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + u })) },
-    ...eventsLd(posts)];
+    ...eventsLd(open)];
   if (place) ld.push({ '@context': 'https://schema.org', '@type': 'SportsActivityLocation', ...place });
   // 페이지 요약을 description으로 — AI·검색이 '몇 월 며칠 기준 몇 건'을 그대로 인용할 수 있게
   if (about) ld.push({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: h1, url, inLanguage: 'ko-KR', description: about.text, dateModified: updated, isPartOf: { '@type': 'WebSite', name: '훕게스트', url: SITE + '/' } });
@@ -565,7 +575,7 @@ function aboutBlocks({ name, short = name, mine, rows, today, since, updated = '
   const text = s1 + s2;
   const sum = `<p class="sum">${esc(text)}</p>`;
   // 자주 묻는 질문
-  const nowHm = updated ? new Date(Date.parse(updated) + 9 * 3600e3).toISOString().slice(11, 16) : '00:00'; // 갱신 시각(KST) 이후에 시작하는 일정만
+  const nowHm = hmKst(updated); // 갱신 시각(KST) 이후에 시작하는 일정만
   const next = mine.find(p => p.date && p.start && (p.date > today || (p.date === today && p.start > nowHm)));
   const nearA = near.slice(0, 3).map(([l, u, n]) => `<a href="${u}">${esc(l)}</a> ${n}건`).join(', ');
   const qs = [];
@@ -636,6 +646,7 @@ export async function buildPages(data) {
   const today = data.today, updated = data.updated;
   const live = dedupe(data.posts.filter(p => !p.closed && (p.date ? p.date >= today : (Date.parse(updated) - Date.parse(p.posted)) / 864e5 <= 2)))
     .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.start || '99').localeCompare(b.start || '99'));
+  const isOpen = p => !started(p, today, updated);
   const ymdK = today.replace(/-/g, '.');
   // 검색 결과 설명 앞머리: '오늘 n건 · 내일 m건' (클릭률용 — 0이면 뺌)
   const tmr = new Date(Date.parse(today + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
@@ -648,33 +659,33 @@ export async function buildPages(data) {
   await updateGymIndex(gyms);
   const dUrl = (r1, n) => { const d = (DISTRICTS[r1] || []).find(x => x[0] === n); return d ? `/r/${R1[r1]}/${d[1]}/` : R1[r1] ? `/r/${R1[r1]}/` : '/'; };
   for (const [r1, s1] of Object.entries(R1)) {
-    const ps = live.filter(p => p.region1 === r1);
-    const byD = DISTRICTS[r1].map(([n, s]) => [`${n === '경기광주' ? '광주' : n} (${ps.filter(p => p.region2 === n).length})`, `/r/${s1}/${s}/`]);
+    const ps = live.filter(p => p.region1 === r1), op = ps.filter(isOpen); // 건수는 아직 시작 안 한 글만
+    const byD = DISTRICTS[r1].map(([n, s]) => [`${n === '경기광주' ? '광주' : n} (${op.filter(p => p.region2 === n).length})`, `/r/${s1}/${s}/`]);
     out.push([`/r/${s1}/`, page({
       path: `/r/${s1}/`, today, updated,
       title: `${r1} 농구 게스트 구인·구함 · 픽업게임 · 교류전 | 훕게스트`,
-      desc: `${dayLead(ps)}${r1} 농구 게스트 구인·구함, 픽업게임, 연습경기·교류전 모집 글 ${ps.length}건을 동네·날짜·시간대별로 정리했어요. 농구 카페 글을 30분마다 모아 보여줘요.`,
+      desc: `${dayLead(op)}${r1} 농구 게스트 구인·구함, 픽업게임, 연습경기·교류전 모집 글 ${op.length}건을 동네·날짜·시간대별로 정리했어요. 농구 카페 글을 5분마다 모아 보여줘요.`,
       h1: `${r1} 농구 게스트 · 픽업게임 · 교류전`,
       intro: `${r1} 지역에서 지금 올라온 농구 게스트 구함, 픽업게임, 연습경기 모집 글이에요. 제목을 누르면 카페 원문으로 이동해요.`,
       posts: ps, crumbs: [['홈', '/'], [`${r1}`, `/r/${s1}/`]],
       links: [[`${r1} 동네별`, byD], ...(gyms.some(g => g.r1 === r1 && !gymThin(g)) ? [[`${r1} 자주 열리는 체육관`, gyms.filter(g => g.r1 === r1 && !gymThin(g)).slice(0, 20).map(g => [g.name, g.path])]] : []), ['다른 지역', r1Links.filter(([, u]) => u !== `/r/${s1}/`)]],
       cta: `/?r=${encodeURIComponent(r1)}`,
       trend: trendHtml(hist.filter(h => h.r1 === r1), r1, today, hist.since, gyms),
-      about: aboutBlocks({ name: r1, mine: ps, rows: hist.filter(h => h.r1 === r1), today, since: hist.since, updated, gyms }),
+      about: aboutBlocks({ name: r1, mine: op, rows: hist.filter(h => h.r1 === r1), today, since: hist.since, updated, gyms }),
     })]);
     for (const [n, s, la, lo] of DISTRICTS[r1]) {
       const me = [r1, n, s, la, lo];
       const near = all.filter(d => d[1] !== n).map(d => [d, km(me, d)]).sort((a, b) => a[1] - b[1]).slice(0, 8);
       const nearNames = new Set([n, ...near.slice(0, 5).map(([d]) => d[1])]);
-      const mine = live.filter(p => p.region1 === r1 && p.region2 === n);
+      const local = live.filter(p => p.region1 === r1 && p.region2 === n), mine = local.filter(isOpen), past = local.filter(p => !isOpen(p));
       const nearRank = new Map(near.map(([d], i) => [d[1], i]));
       // 근처 글은 가까운 동네 순(같은 거리면 날짜순) — 이웃 페이지마다 보여 주는 글이 달라지게
-      const nearby = live.filter(p => p.region2 && nearNames.has(p.region2) && !(p.region1 === r1 && p.region2 === n))
+      const nearby = live.filter(p => isOpen(p) && p.region2 && nearNames.has(p.region2) && !(p.region1 === r1 && p.region2 === n))
         .map((p, i) => [p, i]).sort((x, y) => (nearRank.get(x[0].region2) ?? 99) - (nearRank.get(y[0].region2) ?? 99) || x[1] - y[1]).map(([p]) => p);
       const nm = label(r1, n);
       const hRows = hist.filter(h => h.r1 === r1 && h.r2 === n);
       // 자기 지역 글이 지금 없고 최근 28일 기록도 3건 미만이면 근처 글만 보여 주는 얇은 페이지 → 검색 노출 안 함(사이트맵·RSS 제외)
-      const thin = !mine.length && hRows.length < 3;
+      const thin = !local.length && hRows.length < 3;
       const gymLinks = gyms.filter(g => g.r1 === r1 && g.r2 === n).map(g => [g.name, g.path]);
       out.push([`/r/${s1}/${s}/`, page({ robots: thin ? 'noindex,follow' : '',
         path: `/r/${s1}/${s}/`, today, updated,
@@ -682,20 +693,20 @@ export async function buildPages(data) {
         desc: `${dayLead(mine)}${nm} 농구 게스트 구인·구함·픽업게임·교류전 모집 글을 날짜·시간순으로 모아봐요.${mine.length ? ` 지금 ${mine.length}건` : ''}${mine.length < 3 && nearby.length ? `${mine.length ? ',' : ' 지금'} 근처 지역 ${Math.min(nearby.length, 10)}건` : ''}. 5분마다 확인해 갱신.`,
         h1: `${nm} 농구 게스트 · 픽업게임`,
         intro: mine.length >= 3 ? `${nm}에서 지금 모집 중인 농구 게스트·픽업게임·교류전 글 ${mine.length}건이에요.` : mine.length ? `${nm} 글 ${mine.length}건과 가까운 지역 글을 함께 보여 드려요.` : `${nm}에는 지금 모집 글이 없어요. 가까운 지역 글을 대신 보여 드려요.`,
-        posts: mine.length >= 3 ? mine : [...mine, ...nearby.slice(0, 10).sort((x, y) => (x.date || '9999').localeCompare(y.date || '9999') || (x.start || '99').localeCompare(y.start || '99'))], // 근처 글은 10건까지만(이웃 지역 페이지끼리 내용이 겹치지 않게)
+        posts: mine.length >= 3 ? local : [...past, ...mine, ...nearby.slice(0, 10).sort((x, y) => (x.date || '9999').localeCompare(y.date || '9999') || (x.start || '99').localeCompare(y.start || '99'))], // 근처 글은 10건까지만(이웃 지역 페이지끼리 내용이 겹치지 않게)
         crumbs: [['홈', '/'], [r1, `/r/${s1}/`], [nm, `/r/${s1}/${s}/`]],
         links: [...(gymLinks.length ? [[`${nm} 체육관별 모집`, gymLinks]] : []), ['가까운 지역', near.map(([d]) => [label(d[0], d[1]), `/r/${R1[d[0]]}/${d[2]}/`])], ['광역 지역', r1Links]],
         cta: `/?r=${encodeURIComponent('내 근처')}&h=${encodeURIComponent(n)}&km=10`, home: n,
         trend: trendHtml(hRows, nm, today, hist.since, gyms),
         about: aboutBlocks({ name: nm, short: n === '경기광주' ? '경기 광주' : n, mine, rows: hRows, today, since: hist.since, updated, gyms,
-          near: near.map(([d]) => [label(d[0], d[1]), `/r/${R1[d[0]]}/${d[2]}/`, live.filter(p => p.region1 === d[0] && p.region2 === d[1]).length]).filter(x => x[2]) }),
+          near: near.map(([d]) => [label(d[0], d[1]), `/r/${R1[d[0]]}/${d[2]}/`, live.filter(p => isOpen(p) && p.region1 === d[0] && p.region2 === d[1]).length]).filter(x => x[2]) }),
       }), thin]);
     }
   }
   // 체육관별 페이지 /g/<카카오 장소 ID>/ — 최근 28일 글이 GYM_MIN건 이상인 확인된 장소만
   for (const g of gyms) {
     const area = g.r2 ? label(g.r1, g.r2) : g.r1 || '수도권';
-    const mine = live.filter(p => g.qs.has(placeOf(unent(p.title), p.region2) || ''));
+    const here = live.filter(p => g.qs.has(placeOf(unent(p.title), p.region2) || '')), mine = here.filter(isOpen);
     const others = gyms.filter(x => x !== g && x.r1 === g.r1 && x.r2 === g.r2).map(x => [x.name, x.path]);
     const reg = dUrl(g.r1, g.r2);
     const gThin = gymThin(g);
@@ -705,7 +716,7 @@ export async function buildPages(data) {
       desc: `${area} ${g.name}에서 열리는 농구 게스트 구함·픽업게임·교류전 모집 글을 모아봐요. ${spanWord(today, hist.since)} ${g.rows.length}건${mine.length ? `, 지금 ${mine.length}건 모집 중` : ''}. 5분마다 확인해 갱신.`,
       h1: `${g.name} 농구 게스트 · 픽업게임`,
       intro: `${area} ${g.name}에서 열리는 농구 게스트·픽업게임·교류전 모집 글이에요.`, // 최근 건수는 바로 아래 요약 문장(aboutBlocks)에 있어 반복하지 않음
-      posts: mine,
+      posts: here,
       empty: `<p class="empty">지금 ${esc(g.name)} 모집 글은 없어요. <a href="${reg}">${esc(area)} 전체 모집 글</a>을 확인해 보세요.</p>`,
       extra: `<div class="mp"><a href="https://map.kakao.com/link/to/${g.id}" target="_blank" rel="noopener">카카오맵 길찾기</a><a href="https://map.naver.com/p/search/${encodeURIComponent(g.q)}" target="_blank" rel="noopener">네이버 지도</a></div>`,
       place: { name: g.name, url: SITE + g.path, hasMap: `https://map.kakao.com/link/map/${g.id}`, sport: 'Basketball', containedInPlace: { '@type': 'AdministrativeArea', name: area } },
