@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 
 const SITE = 'https://hoopguest.kro.kr';
 const DOCS = new URL('../docs/', import.meta.url);
+const GYM_INDEX = new URL('../data/gym-index.json', import.meta.url); // 검색에 노출 중인 체육관 장소 ID 목록
 const LASTMOD = new URL('../data/lastmod.json', import.meta.url); // 페이지별 마지막으로 내용이 바뀐 날(사이트맵 lastmod용)
 const HIST = new URL('../data/history.json', import.meta.url); // 지역 페이지 '최근 경향' 통계용 누적 기록(공개 안 됨)
 const GA_ID = 'G-0DWSLR5007';
@@ -596,7 +597,20 @@ const spanWord = (today, since) => { const d = Math.max(1, Math.min(28, Math.rou
 // 검색 수요가 거의 없는 학교 체육관, 동네를 정하지 못한 체육관은 검색 노출 안 함(페이지는 유지) — 10-24
 // 글이 GYM_INDEX_MIN건 미만인 체육관도 noindex·사이트맵 제외 — 구글이 '발견됨-색인 안 됨'으로 쌓아 두는 얇은 페이지를 줄여 크롤을 지역 페이지에 집중(11-10)
 const GYM_INDEX_MIN = 20;
-const gymThin = g => !g.r2 || g.rows.length < GYM_INDEX_MIN || /(초등학교|중학교|고등학교|초|중|고|여중|여고)$/.test(g.name.replace(/\s/g, ''));
+// 한 번 노출한 체육관은 GYM_INDEX_KEEP건 아래로 줄 때만 뺌 — 20건 안팎에서 색인이 들락날락하지 않게(12-28)
+const GYM_INDEX_KEEP = 10;
+// data/gym-index.json이 아직 없을 때만 쓰는 첫 목록: 11-10 이후 사이트맵에 있다가 20건 미만으로 빠진 체육관
+const GYM_INDEX_SEED = ['543562762', '1105575081', '1170227581', '1353276895', '169437843', '1964653607', '7831830', '910011958'];
+let gymOn = new Set();
+async function updateGymIndex(gyms) {
+  let prev = GYM_INDEX_SEED;
+  try { prev = JSON.parse(await readFile(GYM_INDEX, 'utf8')); } catch {}
+  const was = new Set(prev);
+  gymOn = new Set(gyms.filter(g => g.rows.length >= (was.has(g.id) ? GYM_INDEX_KEEP : GYM_INDEX_MIN)).map(g => g.id));
+  await mkdir(new URL('.', GYM_INDEX), { recursive: true });
+  await writeFile(GYM_INDEX, JSON.stringify([...gymOn].sort()));
+}
+const gymThin = g => !g.r2 || !gymOn.has(g.id) || /(초등학교|중학교|고등학교|초|중|고|여중|여고)$/.test(g.name.replace(/\s/g, ''));
 const R_NAMES = new Set(['서울', '인천', '경기', ...Object.values(DISTRICTS).flat().map(d => d[0])]);
 // 기록(hist)의 카카오 장소 ID로 체육관 묶기. 이름은 가장 많이 쓴 검색어에서 앞의 지역명을 뺀 것
 function gymList(hist, live) {
@@ -631,6 +645,7 @@ export async function buildPages(data) {
   const all = Object.entries(DISTRICTS).flatMap(([r1, ds]) => ds.map(d => [r1, ...d]));
   const r1Links = Object.entries(R1).map(([r, s]) => [`${r} 농구 게스트`, `/r/${s}/`]);
   const gyms = gymList(hist, live);
+  await updateGymIndex(gyms);
   const dUrl = (r1, n) => { const d = (DISTRICTS[r1] || []).find(x => x[0] === n); return d ? `/r/${R1[r1]}/${d[1]}/` : R1[r1] ? `/r/${R1[r1]}/` : '/'; };
   for (const [r1, s1] of Object.entries(R1)) {
     const ps = live.filter(p => p.region1 === r1);
